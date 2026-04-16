@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en-US">
+
+<head>
+  <meta charset="utf-8" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Forgotten Samurai</title>
+  <style>
+    * {
+      padding: 0;
+      margin: 0;
+    }
+  </style>
+</head>
+
+
+
+<body>
+  <canvas id="myCanvas" width="750" height="500" class="block mx-auto bg-cover bg-[url('./assets/background.jpg')]">
+  </canvas>
+
+
+  <!-- <script>
+
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const landImg = new Image();
+    landImg.src = "./assets/land.png";
+
+    const idleImg = new Image();
+    idleImg.src = './assets/idle_pose.png';
+    const dashImg = new Image();
+    dashImg.src = './assets/dash_pose.png';
+    const backImg = new Image();
+    backImg.src = './assets/back_pose.png';
+    const blockImg = new Image();
+    blockImg.src = './assets/block_pose.png';
+    const slashImg = new Image();
+    slashImg.src = './assets/slash_pose.png';
+
+    const demonMove1 = new Image();
+    demonMove1.src = './assets/demon_move1.png'
+    const demonMove2 = new Image();
+    demonMove2.src = './assets/demon_move2.png'
+    const demonBlock = new Image();
+    demonBlock.src = './assets/demon_block.png'
+    const demonSlash = new Image();
+    demonSlash.src = './assets/demon_slash.png'
+    const yokaiMove1 = new Image();
+    yokaiMove1.src = './assets/yokai_move1.png'
+    const yokaiMove2 = new Image();
+    yokaiMove2.src = './assets/yokai_move2.png'
+    const yokaiBlock = new Image();
+    yokaiBlock.src = './assets/yokai_block.png'
+    const yokaiSlash = new Image();
+    yokaiSlash.src = './assets/yokai_slash.png'
+
+
+
+
+
+
+
+
+
+
+
+
+    let isBlocking = false;
+    let actionTimeout;
+
+    let currentImg = idleImg;
+    let charX = 50;
+    let charY = 360;
+    let velocityX = 0;
+    // const acceleration = 100;
+    const friction = 0.8;
+
+    landImg.onload = () => {
+      const landHeight = 100;
+      const landWidth = canvas.width;
+      const landY = canvas.height - landHeight;
+      // ______________
+      function update() {
+        velocityX *= friction;
+        charX += velocityX;
+        if (!isBlocking && Math.abs(velocityX) < 0.1) {
+          currentImg = idleImg;
+        }
+        if (charX < 0) charX = 0;
+        if (charX > canvas.width - 100) charX = canvas.width - 100;
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.repeat) return
+
+        if (e.key === "d" || e.key === "D") {
+          // charX += 25;
+          velocityX = 10;
+          currentImg = dashImg;
+        }
+        else if (e.key === "a" || e.key === "A") {
+          // charX -= 25;
+          velocityX = -10;
+          currentImg = backImg;
+        }
+        else if (e.key === "s" || e.key === "S") {
+          isBlocking = true;
+          velocityX = 0;
+          currentImg = blockImg;
+        }
+        else if (e.key === " ") {
+          isBlocking = true;
+          velocityX = 0;
+          currentImg = slashImg;
+        }
+        actionTimeout = setTimeout(() => {
+          isBlocking = false;
+          currentImg = idleImg;
+        }, 400);
+      });
+      // window.addEventListener("keyup", () => {
+      //   currentImg = idleImg;
+      //   isBlocking = false;
+      // });
+      // ______________
+      function draw() {
+        update();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(landImg, 0, landY, landWidth, landHeight);
+        ctx.drawImage(currentImg, charX, charY, 100, 100);
+        requestAnimationFrame(draw);
+      }
+      draw();
+
+
+    };
+  </script> -->
+  <script>
+    const canvas = document.getElementById("myCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const landImg = new Image();
+    landImg.src = "./assets/land.png";
+
+    const idleImg = new Image(); idleImg.src = './assets/idle_pose.png';
+    const dashImg = new Image(); dashImg.src = './assets/dash_pose.png';
+    const backImg = new Image(); backImg.src = './assets/back_pose.png';
+    const blockImg = new Image(); blockImg.src = './assets/block_pose.png';
+    const slashImg = new Image(); slashImg.src = './assets/slash_pose.png';
+
+    const yokaiMove1 = new Image(); yokaiMove1.src = './assets/yokai_move1.png';
+    const yokaiMove2 = new Image(); yokaiMove2.src = './assets/yokai_move2.png';
+    const yokaiBlock = new Image(); yokaiBlock.src = './assets/yokai_block.png';
+    const yokaiSlash = new Image(); yokaiSlash.src = './assets/yokai_slash.png';
+
+    let currentImg = idleImg;
+    let charX = 50, charY = 360, velocityX = 0;
+    let isBlocking = false;
+    let isAttacking = false;
+    const friction = 0.8;
+    const CHAR_WIDTH = 100;
+
+    // Hearts
+    let playerHearts = 3;
+    let yokaiHearts = 3;
+    let gameOver = false;
+
+    // Damage tracking (to prevent multiple hits per attack)
+    let yokaiHitThisAttack = false;
+    let playerHitThisAttack = false;
+
+    let yokai = {
+      x: canvas.width + 50,
+      y: 360,
+      state: 'WALK',
+      frame: 0,
+      timer: 0,
+      attackCooldown: 0,
+      img: yokaiMove1
+    };
+
+    function getDistance() {
+      return yokai.x - charX;
+    }
+
+    function drawHeart(x, y, filled) {
+      ctx.fillStyle = filled ? '#ff0000' : '#333333';
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
+      ctx.arc(x + 16, y, 8, 0, Math.PI * 2);
+      ctx.lineTo(x + 8, y + 20);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawHearts() {
+      // Player hearts (top left)
+      for (let i = 0; i < 3; i++) {
+        drawHeart(20 + i * 35, 30, i < playerHearts);
+      }
+      // Yokai hearts (top right)
+      for (let i = 0; i < 3; i++) {
+        drawHeart(canvas.width - 100 + i * 35, 30, i < yokaiHearts);
+      }
+    }
+
+    function update() {
+      if (gameOver) return;
+      if (yokai.attackCooldown > 0) yokai.attackCooldown--;
+
+      // Player movement
+      velocityX *= friction;
+      charX += velocityX;
+      if (!isBlocking && !isAttacking && Math.abs(velocityX) < 0.1) currentImg = idleImg;
+      if (charX < 0) charX = 0;
+      if (charX > canvas.width - 100) charX = canvas.width - 100;
+
+      // Collision: player cannot pass yokai
+      if (charX + CHAR_WIDTH > yokai.x) {
+        charX = yokai.x - CHAR_WIDTH;
+        velocityX = 0;
+      }
+
+      // Yokai AI
+      const dist = getDistance();
+      const inRange = dist < 105;
+
+      if (yokai.state === 'WALK') {
+        yokai.x -= 2;
+        if (yokai.x < charX + CHAR_WIDTH) yokai.x = charX + CHAR_WIDTH;
+
+        yokai.timer++;
+        if (yokai.timer > 15) {
+          yokai.timer = 0;
+          yokai.frame = yokai.frame === 0 ? 1 : 0;
+          yokai.img = yokai.frame === 0 ? yokaiMove1 : yokaiMove2;
+        }
+
+        if (inRange && yokai.x >= charX + CHAR_WIDTH && yokai.attackCooldown === 0) {
+          yokai.state = 'ATTACK';
+          yokai.timer = 0;
+          yokai.attackCooldown = 100;
+          yokai.img = yokaiMove1;
+          playerHitThisAttack = false; // Reset hit tracking for new attack
+        }
+      }
+
+      else if (yokai.state === 'ATTACK') {
+        yokai.timer++;
+
+        // Damage player at frame 25-35 if not blocking and not already hit
+        if (yokai.timer > 25 && yokai.timer < 35 && !playerHitThisAttack) {
+          if (!isBlocking && !isAttacking) {
+            playerHearts--;
+            playerHitThisAttack = true;
+            if (playerHearts <= 0) gameOver = true;
+          }
+        }
+
+        if (yokai.timer > 20) yokai.img = yokaiSlash;
+        if (yokai.timer > 50) {
+          yokai.state = 'WALK';
+          yokai.img = yokaiMove1;
+          yokai.timer = 0;
+        }
+      }
+
+      else if (yokai.state === 'BLOCK') {
+        yokai.timer++;
+        if (yokai.timer > 40) {
+          yokai.state = 'WALK';
+          yokai.img = yokaiMove1;
+          yokai.timer = 0;
+        }
+      }
+
+      if (yokai.state === 'ATTACK' && !inRange && yokai.timer < 20) {
+        yokai.state = 'WALK';
+        yokai.img = yokaiMove1;
+      }
+    }
+
+    function playerAttacks() {
+      isBlocking = true;
+      isAttacking = true;
+      velocityX = 0;
+      currentImg = slashImg;
+      yokaiHitThisAttack = false; // Reset hit tracking
+
+      const dist = yokai.x - charX;
+      const willBlock = Math.random() > 0.5; // 50% chance
+
+      if (dist < 105 && willBlock) {
+        yokai.state = 'BLOCK';
+        yokai.img = yokaiBlock;
+        yokai.timer = 0;
+      }
+
+      // Damage yokai at 200ms into attack if not blocked
+      setTimeout(() => {
+        if (!willBlock && dist < 105 && !yokaiHitThisAttack) {
+          yokaiHearts--;
+          yokaiHitThisAttack = true;
+          if (yokaiHearts <= 0) gameOver = true;
+        }
+      }, 200);
+
+      setTimeout(() => {
+        isBlocking = false;
+        isAttacking = false;
+        currentImg = idleImg;
+      }, 400);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.repeat || gameOver) return;
+
+      if (e.key === "d" || e.key === "D") {
+        velocityX = 10;
+        currentImg = dashImg;
+      } else if (e.key === "a" || e.key === "A") {
+        velocityX = -10;
+        currentImg = backImg;
+      } else if (e.key === "s" || e.key === "S") {
+        isBlocking = true;
+        velocityX = 0;
+        currentImg = blockImg;
+        setTimeout(() => { isBlocking = false; currentImg = idleImg; }, 400);
+      } else if (e.key === " ") {
+        playerAttacks();
+      }
+    });
+
+    landImg.onload = () => {
+      const landY = canvas.height - 100;
+
+      function draw() {
+        update();
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(landImg, 0, landY, canvas.width, 100);
+
+        drawHearts();
+
+        // Draw characters if alive
+        if (yokaiHearts > 0) ctx.drawImage(yokai.img, yokai.x, yokai.y, CHAR_WIDTH, CHAR_WIDTH);
+        if (playerHearts > 0) ctx.drawImage(currentImg, charX, charY, CHAR_WIDTH, CHAR_WIDTH);
+
+        // Game over text
+        if (gameOver) {
+          ctx.fillStyle = 'white';
+          ctx.font = 'bold 48px Arial';
+          ctx.textAlign = 'center';
+          if (playerHearts <= 0) {
+            ctx.fillText("YOKAI WINS", canvas.width / 2, canvas.height / 2);
+          } else {
+            ctx.fillText("SAMURAI WINS", canvas.width / 2, canvas.height / 2);
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+      draw();
+    };
+  </script>
+
+
+</body>
+
+</html>
